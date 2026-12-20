@@ -2,6 +2,8 @@
 
 Windows 向けの WPF アプリです。起動すると空のメインウィンドウが開きます。
 
+[BILRESA と NanoC6 の実機検証アプリ](experiments/bilresa/README.md)は独立して起動できます。
+
 Windows に .NET Framework 4.8.1 Developer Pack と mise を用意し、リポジトリのルートで実行します。
 
 ```powershell

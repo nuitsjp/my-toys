@@ -1,0 +1,4 @@
+netprobe/out/
+*.dpapi
+*.jsonl
+*.log
