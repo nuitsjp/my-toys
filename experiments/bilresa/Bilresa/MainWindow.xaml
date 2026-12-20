@@ -3,6 +3,29 @@
   <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
   <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="#626C6A"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
   <Style x:Key="Led" TargetType="Ellipse"><Setter Property="Width" Value="10"/><Setter Property="Height" Value="10"/><Setter Property="Margin" Value="8,0"/><Setter Property="Fill" Value="#AF390E"/><Setter Property="Stroke" Value="#E26532"/></Style>
+  <Style x:Key="GroupChoice" TargetType="RadioButton">
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Foreground" Value="#424E4B"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="RadioButton">
+      <Border x:Name="Option" Background="Transparent" CornerRadius="8" Padding="0,6" BorderThickness="1" BorderBrush="Transparent">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Option" Property="Background" Value="#F0F1ED"/></Trigger>
+       <Trigger Property="IsChecked" Value="True">
+        <Setter TargetName="Option" Property="Background" Value="#BC410E"/>
+        <Setter Property="Foreground" Value="White"/>
+       </Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Option" Property="BorderBrush" Value="#202626"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Option" Property="Opacity" Value=".62"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
  </Window.Resources>
  <Grid Margin="30,19,30,18">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -47,7 +70,20 @@
        </StackPanel>
       </Canvas>
      </Viewbox>
-     <TextBlock Name="Group" Grid.Row="1" HorizontalAlignment="Center" FontSize="15" FontWeight="SemiBold" Text="グループ未検出"/>
+     <StackPanel Grid.Row="1" Margin="5,0">
+      <TextBlock Name="Group" HorizontalAlignment="Center" FontSize="15" FontWeight="SemiBold" Text="最後に操作したグループ　—"/>
+      <DockPanel Margin="0,14,0,0" MaxWidth="310">
+       <TextBlock Style="{StaticResource Caption}" Text="受信対象" Margin="0,0,10,0"/>
+       <Border Background="White" CornerRadius="11" Padding="3">
+        <UniformGrid x:Name="GroupOptions" Rows="1" IsEnabled="False" RadioButton.Checked="SelectGroup" KeyboardNavigation.DirectionalNavigation="Cycle">
+         <RadioButton Content="すべて" Style="{StaticResource GroupChoice}" IsChecked="True" AutomationProperties.Name="すべてのグループを受信"/>
+         <RadioButton Content="1" Style="{StaticResource GroupChoice}" AutomationProperties.Name="グループ 1 のみ受信"/>
+         <RadioButton Content="2" Style="{StaticResource GroupChoice}" AutomationProperties.Name="グループ 2 のみ受信"/>
+         <RadioButton Content="3" Style="{StaticResource GroupChoice}" AutomationProperties.Name="グループ 3 のみ受信"/>
+        </UniformGrid>
+       </Border>
+      </DockPanel>
+     </StackPanel>
     </Grid>
    </Border>
    <Border Grid.Column="2" Background="White" CornerRadius="24" Padding="25,22">
@@ -59,13 +95,17 @@
      <StackPanel Grid.Row="3" Margin="0,14,0,8">
       <DockPanel>
        <TextBlock DockPanel.Dock="Right" x:Name="LevelNumber" FontSize="26" Foreground="#BC410E" FontWeight="SemiBold"/>
-       <TextBlock Text="調整値" Style="{StaticResource Caption}"/>
+       <TextBlock DockPanel.Dock="Right" x:Name="Preview" FontSize="14" Margin="0,0,16,0" Foreground="#626C6A"/>
+       <TextBlock Text="調整値（確定）" Style="{StaticResource Caption}"/>
       </DockPanel>
       <Slider x:Name="Level" AutomationProperties.Name="調整値" Minimum="0" Maximum="100" Value="50" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,5,0,0"/>
-      <DockPanel Margin="0,1,0,0">
-       <TextBlock DockPanel.Dock="Right" Text="100" Style="{StaticResource Caption}"/>
-       <TextBlock Text="0" Style="{StaticResource Caption}"/>
-      </DockPanel>
+      <Grid Margin="0,3,0,0">
+       <TextBlock HorizontalAlignment="Left" Text="0" Style="{StaticResource Caption}"/>
+       <CheckBox x:Name="FineStep" Content="微調整（1 ずつ）" HorizontalAlignment="Center" VerticalContentAlignment="Center"
+                 FontSize="14" Foreground="#424E4B" Padding="5,0,0,0"
+                 ToolTip="回転の開始通知ごとに 1 だけ変更します。回し続けると約 0.5 秒ごとに 1 ずつ変わります。"/>
+       <TextBlock HorizontalAlignment="Right" Text="100" Style="{StaticResource Caption}"/>
+      </Grid>
      <Border BorderThickness="0,1,0,0" BorderBrush="#E6EAE7" Margin="0,13,0,0" Padding="0,13,0,0">
       <DockPanel><TextBlock DockPanel.Dock="Right" Name="Total" Style="{StaticResource Caption}" Text="0 件"/><TextBlock Text="最近の操作" Style="{StaticResource Caption}"/></DockPanel>
      </Border>
@@ -79,7 +119,7 @@
   </Grid>
   <DockPanel Grid.Row="2" Margin="2,16,2,0">
    <TextBlock DockPanel.Dock="Right" Text="NanoC6  ·  COM8" FontFamily="Consolas" Foreground="#687572" FontSize="13"/>
-   <TextBlock Text="グループは、切り替え後にホイールを操作すると更新されます。" Foreground="#535F5C" FontSize="13"/>
+   <TextBlock Name="GroupHint" Text="接続後に受信対象を選べます。" Foreground="#535F5C" FontSize="13" TextWrapping="Wrap"/>
   </DockPanel>
  </Grid>
 </Window>

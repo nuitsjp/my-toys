@@ -6,61 +6,64 @@ namespace Bilresa;
 internal sealed class WheelMotion(double initialLevel, double minimum, double maximum)
 {
     public double Level { get; private set; } = initialLevel;
-    public double DisplayLevel { get; private set; } = initialLevel;
     public double DisplaySteps { get; private set; }
+    public double? PreviewLevel => preview == 0 ? null : Level + preview;
     public bool Running { get; private set; }
 
     const double Period = .50;       // Observed interval between initialPress notifications
     const double Correction = .70;   // Spread a position error over more than one report
-    const double SliderDuration = .085;
     double steps, rate, speed, cruise, lastPress, interval, lastFrame;
-    double sliderFrom = initialLevel, sliderStart;
     int endpoint, preview, sign;
 
     public void SetLevel(double value)
     {
-        Level = DisplayLevel = sliderFrom = value;
+        Level = value;
+        preview = 0;
     }
 
     public bool Receive(double now, int ep, int direction, int increment, string kind)
     {
-        Advance(now);
-        steps += direction * increment;
-        double target = Math.Clamp(Level + direction * increment, minimum, maximum);
-        if (target != Level)
-        {
-            // Only a confirmed change starts a slide. Rebase if another one arrives mid-slide.
-            sliderFrom = DisplayLevel;
-            sliderStart = now;
-            Level = target;
-        }
-
-        if (kind == "initialPress")
-        {
-            interval = now - lastPress;
-            if (ep != endpoint || interval > Period * 1.6)
-            {
-                rate = 1 / Period;
-                speed = 3;
-            }
-            endpoint = ep;
-            sign = direction;
-            lastPress = now;
-            lastFrame = now;
-            Running = true;
-            // A repeated press precedes its cumulative count. Preview at most one step.
-            preview = increment == 0 ? direction : 0;
-        }
-        // A previous direction's final report can arrive after the reversal.
+        // A turn or press can start before the previous endpoint's final reports.
+        // Only a new operation may take over, never its delayed count or release.
+        bool initial = kind == "initialPress";
         if (ep != endpoint)
         {
-            if (!Running) Reset();
-            return false;
+            bool longPress = direction == 0 && endpoint == 0 && kind == "longPress";
+            if (!initial && !longPress) return false;
+            // Reverse from the last painted angle. Do not advance the old animation.
+            steps = DisplaySteps;
+            StopAnimation();
+            endpoint = ep;
+        }
+        if (direction == 0)
+        {
+            if (kind is "multiPressComplete" or "longRelease") endpoint = 0;
+            return true;
         }
 
+        Advance(now);
+        if (initial)
+        {
+            interval = Running ? now - lastPress : 0;
+            if (!Running)
+            {
+                rate = cruise = 1 / Period;
+                speed = 3;
+            }
+            sign = direction;
+            lastPress = lastFrame = now;
+            Running = true;
+            // A repeated press precedes its cumulative count. Preview at most one step.
+            double next = Level + direction;
+            preview = increment == 0 && next >= minimum && next <= maximum ? direction : 0;
+        }
+
+        if (kind == "multiPressOngoing") preview = 0;
         if (increment > 0)
         {
-            preview = 0;
+            Level = Math.Clamp(Level + direction * increment, minimum, maximum);
+            steps += direction * increment;
+            if (initial || !Running) DisplaySteps = steps;
             if (kind == "multiPressOngoing" && interval > 0)
             {
                 double measured = increment / Math.Clamp(interval, .30, .70);
@@ -77,9 +80,14 @@ internal sealed class WheelMotion(double initialLevel, double minimum, double ma
 
     public void Reset()
     {
-        endpoint = preview = 0;
+        endpoint = 0;
+        StopAnimation();
+    }
+
+    void StopAnimation()
+    {
+        preview = 0;
         DisplaySteps = steps;
-        DisplayLevel = sliderFrom = Level;
         speed = 0;
         Running = false;
     }
@@ -91,19 +99,15 @@ internal sealed class WheelMotion(double initialLevel, double minimum, double ma
         lastFrame = now;
         if (now - lastPress > Period * 1.5)
         {
-            Reset();
+            // Stop rendering, but still accept a late count from this same operation.
+            StopAnimation();
             return;
         }
 
         if (dt <= 0) return;
-        // The slider follows confirmed values only. Prediction is confined to the dial.
-        double remaining = Math.Max(0, 1 - (now - sliderStart) / SliderDuration);
-        DisplayLevel = Level + (sliderFrom - Level) * remaining * remaining;
-
         speed += (cruise - speed) * (1 - Math.Exp(-dt / .08));
         double travel = speed * dt;
         double brake = 1 - Math.Exp(-dt / .13);
-        // On reversal, cancel outstanding travel in the old direction immediately.
         double gap = sign * (steps - DisplaySteps);
         double predicted = Math.Clamp((gap + sign * preview) * brake, 0, travel);
         // Either another press or completion is due one period after the last press.
