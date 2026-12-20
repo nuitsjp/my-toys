@@ -89,7 +89,10 @@
    <Border Grid.Column="2" Background="White" CornerRadius="24" Padding="25,22">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-     <TextBlock Style="{StaticResource Caption}" Text="ホイールの状態"/>
+     <DockPanel>
+      <TextBlock DockPanel.Dock="Right" Name="Gain" FontSize="14" FontWeight="SemiBold" Foreground="#BC410E"/>
+      <TextBlock Style="{StaticResource Caption}" Text="ホイールの状態"/>
+     </DockPanel>
      <TextBlock Grid.Row="1" Name="Action" Text="接続中" FontSize="34" Margin="0,3,0,6" FontWeight="SemiBold"/>
      <TextBlock Grid.Row="2" Name="Detail" Text="Thread ネットワークを起動しています" FontSize="14" Foreground="#596663" TextWrapping="Wrap"/>
      <StackPanel Grid.Row="3" Margin="0,14,0,8">

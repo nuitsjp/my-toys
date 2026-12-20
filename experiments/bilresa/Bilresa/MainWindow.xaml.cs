@@ -170,6 +170,7 @@ public partial class MainWindow : Window
                 _=>("接続停止","受信停止","NanoC6 と COM8 を確認し、アプリを開き直してください。")
             };
             idle.Stop();ResetWheel();Array.Clear(counts);Array.Clear(rows);
+            Gain.Text = "";
             ShowGroup(0);
             motion.Reset();
             DrawMotion();
@@ -198,14 +199,15 @@ public partial class MainWindow : Window
         int increment = 0;
         if (dir != 0 && (start || end))
             increment = fineStep ? (initial ? 1 : 0) : steps - previous;
-        bool current = motion.Receive(startup.Elapsed.TotalSeconds, ep, dir, increment, kind);
+        bool current = motion.Receive(startup.Elapsed.TotalSeconds, ep, dir, count, increment, kind);
         var row = rows[ep];
         if (current || previous != 0) counts[ep] = end ? 0 : steps;
         if (end) rows[ep] = null;
         if (!current) increment = 0;
+        int multiplier = current && dir != 0 ? motion.Multiplier : 1;
         LogOperation(new {
             time, action=dir>0?"clockwise":dir<0?"counterclockwise":"press",
-            group=g, endpoint=ep, eventName=kind, eventNumber=f[3], count, increment,
+            group=g, endpoint=ep, eventName=kind, eventNumber=f[3], count, increment, multiplier,
             ignored=!current, fineStep, before, after=motion.Level, preview=motion.PreviewLevel
         });
         if (!current) return;
@@ -225,6 +227,7 @@ public partial class MainWindow : Window
         if (dir != 0)
         {
             label = dir > 0 ? "時計回り" : "反時計回り";
+            Gain.Text = fineStep ? "直近は微調整" : $"直近の倍率　{multiplier}倍";
             ResetWheel();
             Direction.Text = dir > 0 ? "↻" : "↺";
             Action.Text = label;
@@ -232,6 +235,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            Gain.Text = "";
             if(start||kind=="longPress"){
                 down=true;Depth.ScaleX=Depth.ScaleY=.94;PressGlow.Opacity=1;Direction.Text="●";
             }else ResetWheel();

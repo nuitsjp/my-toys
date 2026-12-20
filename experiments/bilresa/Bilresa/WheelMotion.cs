@@ -6,11 +6,13 @@ namespace Bilresa;
 internal sealed class WheelMotion(double initialLevel, double minimum, double maximum)
 {
     public double Level { get; private set; } = initialLevel;
+    public int Multiplier { get; private set; } = 1;
     public double DisplaySteps { get; private set; }
     public double? PreviewLevel => preview == 0 ? null : Level + preview;
     public bool Running { get; private set; }
 
     const double Period = .50;       // Observed interval between initialPress notifications
+    const int CountLimit = 18;       // BILRESA caps the cumulative count of a turn
     const double Correction = .70;   // Spread a position error over more than one report
     double steps, rate, speed, cruise, lastPress, interval, lastFrame;
     int endpoint, preview, sign;
@@ -21,7 +23,7 @@ internal sealed class WheelMotion(double initialLevel, double minimum, double ma
         preview = 0;
     }
 
-    public bool Receive(double now, int ep, int direction, int increment, string kind)
+    public bool Receive(double now, int ep, int direction, int count, int increment, string kind)
     {
         // A turn or press can start before the previous endpoint's final reports.
         // Only a new operation may take over, never its delayed count or release.
@@ -47,6 +49,7 @@ internal sealed class WheelMotion(double initialLevel, double minimum, double ma
             interval = Running ? now - lastPress : 0;
             if (!Running)
             {
+                Multiplier = 1;
                 rate = cruise = 1 / Period;
                 speed = 3;
             }
@@ -61,7 +64,12 @@ internal sealed class WheelMotion(double initialLevel, double minimum, double ma
         if (kind == "multiPressOngoing") preview = 0;
         if (increment > 0)
         {
-            Level = Math.Clamp(Level + direction * increment, minimum, maximum);
+            // The remote counts steps in 500 ms batches. Arrival times include radio jitter.
+            int factor = increment switch { >= 10 => 3, >= 6 => 2, _ => 1 };
+            // A batch truncated at the device limit cannot reliably indicate a slowdown.
+            Multiplier = count == CountLimit ? Math.Max(Multiplier, factor) : factor;
+            Level = Math.Clamp(Level + direction * increment * Multiplier, minimum, maximum);
+            // The wheel follows physical rotation, independent of level acceleration.
             steps += direction * increment;
             if (initial || !Running) DisplaySteps = steps;
             if (kind == "multiPressOngoing" && interval > 0)
