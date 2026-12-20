@@ -17,14 +17,14 @@ public partial class MainWindow : Window
     static readonly Brush Accent = ColorOf("#BC410E"), Ink = ColorOf("#202626"), Muted = ColorOf("#67736F");
     readonly DispatcherTimer idle = new() { Interval = TimeSpan.FromMilliseconds(380) };
     readonly Process monitor = new();
-    int total;
+    int total, lastGroup;
     readonly int[] counts=new int[10];
     readonly Grid?[] rows=new Grid?[10];
     readonly Stopwatch startup=Stopwatch.StartNew();
     bool firstEvent=true;
     readonly WheelMotion motion;
     bool rendering;
-    bool down, live, started;
+    bool down, live, started, switching, fineStep;
 
 
     public MainWindow()
@@ -34,10 +34,11 @@ public partial class MainWindow : Window
         ShowConfirmedLevel();
         TraceStage("window_initialized");
         Level.ValueChanged += (_,e) => {
-            if (wheelUpdate) return;
+            if (e.NewValue == motion.Level) return;
             double before = motion.Level;
             motion.SetLevel(e.NewValue);
             ShowConfirmedLevel();
+            DrawMotion();
             LogOperation(new { time=DateTimeOffset.Now, action="slider", before, after=motion.Level });
         };
         idle.Tick += (_,_) => {
@@ -55,7 +56,6 @@ public partial class MainWindow : Window
         };
     }
 
-    bool wheelUpdate;
     readonly string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MyToys","Bilresa");
 
     void TraceStage(string stage) => LogOperation(new {
@@ -89,7 +89,35 @@ public partial class MainWindow : Window
         catch(System.ComponentModel.Win32Exception){Update("ERROR");}
     }
 
-    void ShowConfirmedLevel() => LevelNumber.Text = motion.Level.ToString("0");
+    void ShowConfirmedLevel()
+    {
+        LevelNumber.Text = motion.Level.ToString("0");
+        Level.Value = motion.Level;
+    }
+
+    void SelectGroup(object sender, RoutedEventArgs e)
+    {
+        if (!live) return;
+        int group = GroupOptions.Children.IndexOf((RadioButton)e.Source);
+        switching = true;
+        Update("CONNECT");
+        try { monitor.StandardInput.WriteLine($"GROUP {group}"); }
+        catch (IOException) { Update("ERROR"); }
+    }
+
+    void ShowGroup(int group)
+    {
+        if (lastGroup == group) return;
+        lastGroup = group;
+        Group.Text = "最後に操作したグループ　" + (group == 0 ? "—" : group.ToString());
+        var leds = new[] { Led1, Led2, Led3 };
+        for (int i = 0; i < leds.Length; i++)
+        {
+            bool active = i + 1 == group;
+            leds[i].Fill = active ? Brushes.LightYellow : ColorOf("#AF390E");
+            leds[i].Effect = active ? new DropShadowEffect { Color = Colors.LightYellow, BlurRadius = 12, ShadowDepth = 0 } : null;
+        }
+    }
 
     void RenderFrame(object? sender, EventArgs e)
     {
@@ -100,10 +128,7 @@ public partial class MainWindow : Window
     void DrawMotion()
     {
         Turn.Angle = motion.DisplaySteps * 15;
-        wheelUpdate = true;
-        Level.Value = motion.DisplayLevel;
-        wheelUpdate = false;
-
+        Preview.Text = motion.PreviewLevel is double next ? $"予測  {next:0}" : "";
         if (rendering == motion.Running) return;
         rendering = motion.Running;
         if (rendering) CompositionTarget.Rendering += RenderFrame;
@@ -121,14 +146,32 @@ public partial class MainWindow : Window
         if(text.StartsWith("TRACE ")){TraceStage(text[6..]);return;}
         if(!text.StartsWith("EVENT ",StringComparison.Ordinal)){
             TraceStage(text);
-            live=text=="LIVE";
+            live=false;
+            GroupHint.Text = switching && text == "CONNECT"
+                ? "切替中のホイール操作は反映されません。"
+                : "接続後に受信対象を選べます。";
+            if (text is "LIVE 0" or "LIVE 1" or "LIVE 2" or "LIVE 3")
+            {
+                int group = text[5] - '0';
+                ((RadioButton)GroupOptions.Children[group]).IsChecked = true;
+                GroupHint.Text = group == 0
+                    ? "ボディの切替は通知されません。次のホイール操作でグループ表示が変わります。"
+                    : $"グループ {group} の操作だけを受信します。本体の選択はリモコンの LED で確認してください。";
+                switching = false;
+                live = true;
+                text = "LIVE";
+            }
+            GroupOptions.IsEnabled = live;
             var state=text switch{
                 "WAIT"=>("リモコン待ち","接続待ち","ホイールを一度押して起こしてください。"),
+                "CONNECT" when switching=>("切替中","切替中","受信するグループを変更しています。"),
                 "CONNECT"=>("接続中","接続中","BILRESA の応答を待っています。"),
                 "LIVE"=>("受信中","待機中","ホイールを自由に押したり回したりしてください。"),
                 _=>("接続停止","受信停止","NanoC6 と COM8 を確認し、アプリを開き直してください。")
             };
             idle.Stop();ResetWheel();Array.Clear(counts);Array.Clear(rows);
+            Gain.Text = "";
+            ShowGroup(0);
             motion.Reset();
             DrawMotion();
             Status.Text=state.Item1;Action.Text=state.Item2;Action.Foreground=Ink;Detail.Text=state.Item3;
@@ -140,51 +183,59 @@ public partial class MainWindow : Window
         int g=(ep-1)/3+1, dir=ep%3==1?1:ep%3==2?-1:0;
         string kind=f[2];
         bool start=kind is "initialPress" or "multiPressOngoing";
-        bool end=kind=="multiPressComplete";
+        bool end=kind is "multiPressComplete" or "longRelease";
         bool release=kind is "shortRelease" or "longRelease";
         if(!start&&!end&&!release&&kind!="longPress")return;
         var time=DateTimeOffset.Now;
         double before=motion.Level;
         if(firstEvent){TraceStage("first_event");firstEvent=false;}
-        var row=rows[ep];
+        // Advance each endpoint's cumulative count even if the direction has changed.
+        // Returning to it must not replay the discarded part of an earlier turn.
+        int previous = counts[ep];
+        int steps = Math.Max(previous, count);
+        // Keep the mode of the initial press until its associated count arrives.
+        bool initial = kind == "initialPress";
+        if (initial) fineStep = FineStep.IsChecked == true;
+        int increment = 0;
+        if (dir != 0 && (start || end))
+            increment = fineStep ? (initial ? 1 : 0) : steps - previous;
+        bool current = motion.Receive(startup.Elapsed.TotalSeconds, ep, dir, count, increment, kind);
+        var row = rows[ep];
+        if (current || previous != 0) counts[ep] = end ? 0 : steps;
+        if (end) rows[ep] = null;
+        if (!current) increment = 0;
+        int multiplier = current && dir != 0 ? motion.Multiplier : 1;
+        LogOperation(new {
+            time, action=dir>0?"clockwise":dir<0?"counterclockwise":"press",
+            group=g, endpoint=ep, eventName=kind, eventNumber=f[3], count, increment, multiplier,
+            ignored=!current, fineStep, before, after=motion.Level, preview=motion.PreviewLevel
+        });
+        if (!current) return;
+        if (before != motion.Level) ShowConfirmedLevel();
+        DrawMotion();
+
         if(row==null){
-            rows[ep]=row=NewRow(g);
+            row=NewRow(g);
+            if (!end) rows[ep]=row;
             total++;Total.Text=$"{total} 件";Empty.Visibility=Visibility.Collapsed;
             History.Children.Insert(0,row);
             if(History.Children.Count>5)History.Children.RemoveAt(5);
         }
-        // A reversal can arrive before the previous endpoint reports completion.
-        int steps=counts[ep];
-        int increment=dir!=0 && (start||end)?Math.Max(0,count-steps):0;
-        steps = dir == 0 ? Math.Max(steps,count) : steps + increment;
-        counts[ep] = end ? 0 : steps;
-        if (end) rows[ep] = null;
 
-        bool current = true;
         string label;
+        idle.Stop();
         if (dir != 0)
         {
             label = dir > 0 ? "時計回り" : "反時計回り";
-            current = motion.Receive(startup.Elapsed.TotalSeconds, ep, dir, increment, kind);
-            if (before != motion.Level) ShowConfirmedLevel();
-            DrawMotion();
-            if (current)
-            {
-                ResetWheel();
-                Direction.Text = dir > 0 ? "↻" : "↺";
-                Action.Text = label;
-                idle.Stop();
-                idle.Start();
-            }
+            Gain.Text = fineStep ? "直近は微調整" : $"直近の倍率　{multiplier}倍";
+            ResetWheel();
+            Direction.Text = dir > 0 ? "↻" : "↺";
+            Action.Text = label;
+            idle.Start();
         }
         else
         {
-            idle.Stop();
-            if (kind == "initialPress" && motion.Running)
-            {
-                motion.Reset();
-                DrawMotion();
-            }
+            Gain.Text = "";
             if(start||kind=="longPress"){
                 down=true;Depth.ScaleX=Depth.ScaleY=.94;PressGlow.Opacity=1;Direction.Text="●";
             }else ResetWheel();
@@ -192,22 +243,10 @@ public partial class MainWindow : Window
             Action.Text=down?label:"離した";
             if(!down)idle.Start();
         }
-        LogOperation(new {
-            time, action=dir>0?"clockwise":dir<0?"counterclockwise":"press",
-            group=g, endpoint=ep, eventName=kind, eventNumber=f[3], count, increment, before, after=motion.Level
-        });
         string suffix=steps>1?$"  × {steps}":"";
         ((TextBlock)row.Children[1]).Text=label+suffix;
         ((TextBlock)row.Children[2]).Text=$"{time:HH:mm:ss.fff}";
-        if (!current) return;
-
-        Group.Text=$"グループ  {g}";
-        var leds=new[]{Led1,Led2,Led3};
-        for(int i=0;i<3;i++){
-            bool active=i+1==g;
-            leds[i].Fill=active?Brushes.LightYellow:ColorOf("#AF390E");
-            leds[i].Effect=active?new DropShadowEffect{Color=Colors.LightYellow,BlurRadius=12,ShadowDepth=0}:null;
-        }
+        ShowGroup(g);
         Action.Foreground=Accent;
         Detail.Text=$"{label}{suffix}   ·   EP {ep}   ·   {time:HH:mm:ss.fff}";
     }

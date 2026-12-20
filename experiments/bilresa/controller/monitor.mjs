@@ -1,5 +1,5 @@
 import '@matter/main';
-import {Environment,Logger,LogLevel} from '@matter/general';
+import {Environment,Logger,LogLevel,Seconds} from '@matter/general';
 import {PeerSet} from '@matter/protocol';
 import {CommissioningController} from '@project-chip/matter.js';
 import {spawn} from 'node:child_process';
@@ -19,7 +19,7 @@ const controller=new CommissioningController({environment:{environment:env,id:'M
 const trace=stage=>emit('TRACE',stage);
 trace('host_start');
 const host=spawn(fileURLToPath(new URL('../netprobe/out/monitor.exe',import.meta.url)),[],{cwd:state,windowsHide:true,stdio:['pipe','pipe','ignore']});
-let closing=false,port,subscribed=false;
+let closing=false,port,group=0,live=false;
 async function finish(code){
  if(closing)return;
  closing=true;
@@ -28,7 +28,10 @@ async function finish(code){
  host.stdin.end();
  if(host.exitCode!==null)process.exit(code);
 }
-process.stdin.resume();
+function fail(error){
+ trace('failure_'+error.name);emit('ERROR');return finish(1);
+}
+const commands=createInterface({input:process.stdin});
 process.stdin.once('end',()=>finish(0));
 host.once('exit',()=>{if(closing)process.exit(0);emit('ERROR');finish(1)});
 host.once('error',()=>finish(1));
@@ -54,10 +57,26 @@ try{
  if(!peer.service.name.qname.toLowerCase().startsWith(name+'.'))throw Error();
  peer.service.addresses.add({ip:'::1',port,type:'udp'});peer.service.changed.emit();
  trace('connect_start');
- const node=await controller.connectNode(id,{subscribeMinIntervalFloorSeconds:0});
+ const node=await controller.getNode(id);
  trace('connect_returned');
- node.events.stateChanged.on(s=>{trace('state_'+s);if(subscribed)emit(s===0?'LIVE':'CONNECT')});
- while(!node.isConnected)await new Promise(resolve=>setTimeout(resolve,100));
+ node.events.stateChanged.on(s=>trace('state_'+s));
+ // Configure the sustained subscription itself. An extra subscription would leave
+ // matter.js's wildcard event path active, including after a reconnect.
+ let attributes;
+ async function subscribe(selected){
+  group=selected;
+  const endpoints=group ? [1,2,3].map(i=>({endpointId:3*(group-1)+i})) : [{}];
+  attributes=group?[{endpointId:0},...endpoints]:[{}];
+  const events=endpoints.map(ep=>({...ep,...(audit?{}:{clusterId:59}),isUrgent:true}));
+  trace('subscribe_group_'+group);
+  await node.node.set({network:{defaultSubscription:{
+   attributes,events,
+   minIntervalFloor:Seconds(0),maxIntervalCeiling:Seconds(60),keepSubscriptions:false
+  }}});
+ }
+ await subscribe(0);
+ node.connect();
+ if(!node.remoteInitializationDone)await node.events.initializedFromRemote;
  trace('connected');
  const seen=new Set();
  const receive=({path:p,events})=>{
@@ -67,7 +86,8 @@ try{
    if(seen.has(key))continue;
    seen.add(key);if(seen.size>1024)seen.delete(seen.values().next().value);
    record('EVENT',key,'EP',p.endpointId,'cluster',p.clusterId,'event',p.eventId,p.eventName);
-   if(p.clusterId!==59||p.endpointId<1||p.endpointId>9)continue;
+   if(!live||p.clusterId!==59||p.endpointId<1||p.endpointId>9)continue;
+   if(group && Math.ceil(p.endpointId/3)!==group)continue;
    const count=e.data?.currentNumberOfPressesCounted??e.data?.totalNumberOfPressesCounted??1;
    emit("EVENT",p.endpointId,p.eventName,key,count);
   }
@@ -82,14 +102,12 @@ try{
    record('ATTR',source,key,p.attributeName,values.get(key)===value?'same':'changed');
   values.set(key,value);
  };
- const paths=audit?{attributes:[{}],events:[{isUrgent:true}],attributeListener:r=>attr(r,'report')}:{events:[{clusterId:59,isUrgent:true}]};
- trace('subscribe_start');
- const sub=await client.subscribeMultipleAttributesAndEvents({...paths,minIntervalFloorSeconds:0,maxIntervalCeilingSeconds:60,keepSubscriptions:true,eventListener:receive});
- for(const report of sub.eventReports??[])for(const e of report.events)seen.add(String(e.eventNumber));
  if(audit){
-  for(const r of sub.attributeReports??[])attr(r,'initial');
+  const baseline=await client.getMultipleAttributesAndEvents({attributes:[{}],events:[{}]});
+  for(const report of baseline.eventReports)for(const e of report.events)seen.add(String(e.eventNumber));
+  for(const r of baseline.attributeReports)attr(r,'initial');
   const clusters=new Set([...values.keys()].map(k=>k.split('/')[1]));
-  record('BASELINE',values.size,'attributes',clusters.size,'clusters',[...clusters].join(','),'maxInterval',sub.maxInterval);
+  record('BASELINE',values.size,'attributes',clusters.size,'clusters',[...clusters].join(','),'maxInterval',node.currentSubscriptionIntervalSeconds);
   node.events.attributeChanged.on(r=>attr(r,'change'));
   const trigger=audit+'.read';
   setInterval(async()=>{
@@ -104,5 +122,27 @@ try{
   },1000).unref();
  }
  node.events.eventTriggered.on(receive);
- subscribed=true;emit('LIVE');
-}catch(e){trace('failure_'+e.name);emit('ERROR');await finish(1)}
+ async function status(active){
+  if(closing)return;
+  if(!active){live=false;emit('CONNECT');return}
+  // Only diagnostics needs every attribute report, including unchanged values.
+  // This subscription has no event paths and is replaced with the primary one.
+  if(audit){
+   await client.subscribeMultipleAttributesAndEvents({
+    attributes,minIntervalFloorSeconds:0,maxIntervalCeilingSeconds:60,
+    keepSubscriptions:true,attributeListener:r=>attr(r,'report')
+   });
+   if(!node.isConnected||closing)return;
+  }
+  live=true;emit('LIVE',group);
+ }
+ node.node.events.network.subscriptionStatusChanged.on(active=>{status(active).catch(fail)});
+ await status(node.isConnected);
+ commands.on('line',line=>{
+  if(!live||!/^GROUP [0-3]$/.test(line))return;
+  const requested=Number(line[6]);
+  if(requested===group)return;
+  live=false;
+  subscribe(requested).catch(fail);
+ });
+}catch(e){await fail(e)}
