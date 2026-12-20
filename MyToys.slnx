@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="app/MyToys.csproj" />
+  <Project Path="analyzers/ArchitectureAnalyzer/ArchitectureAnalyzer.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/unit/MyToys.UnitTests.csproj" />
+    <Project Path="tests/integration/MyToys.IntegrationTests.csproj" />
+    <Project Path="tests/e2e/MyToys.E2eTests.csproj" />
+  </Folder>
+</Solution>

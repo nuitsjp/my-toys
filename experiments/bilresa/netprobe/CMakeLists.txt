@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.22)
+project(probe C CXX)
+set(OT "$ENV{IDF_PATH}/components/openthread/openthread")
+add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
+add_subdirectory(${OT} ot)
+add_executable(host host.cpp)
+target_include_directories(host PRIVATE ${OT}/include ${OT}/src ${OT}/src/core ${OT}/etc/cmake)
+target_link_libraries(host PRIVATE ot-config ot-config-ftd openthread-ftd openthread-radio-spinel openthread-spinel-ncp openthread-hdlc bcrypt ws2_32)
+target_compile_definitions(tcplp-ftd PRIVATE EHOSTDOWN=10064)
+
+target_link_libraries(host PRIVATE crypt32)
+
+add_executable(pair pair.cpp)
+target_include_directories(pair PRIVATE ${OT}/include ${OT}/src ${OT}/src/core ${OT}/etc/cmake)
+target_link_libraries(pair PRIVATE ot-config ot-config-ftd openthread-ftd openthread-radio-spinel openthread-spinel-ncp openthread-hdlc bcrypt ws2_32)
+target_link_libraries(pair PRIVATE crypt32)
+
+add_executable(listen listen.cpp)
+target_include_directories(listen PRIVATE ${OT}/include ${OT}/src ${OT}/src/core ${OT}/etc/cmake)
+target_link_libraries(listen PRIVATE ot-config ot-config-ftd openthread-ftd openthread-radio-spinel openthread-spinel-ncp openthread-hdlc bcrypt ws2_32)
+target_link_libraries(listen PRIVATE crypt32)
+
+add_executable(monitor monitor.cpp)
+target_include_directories(monitor PRIVATE ${OT}/include ${OT}/src ${OT}/src/core ${OT}/etc/cmake)
+target_link_libraries(monitor PRIVATE ot-config ot-config-ftd openthread-ftd openthread-radio-spinel openthread-spinel-ncp openthread-hdlc bcrypt ws2_32)
+target_link_libraries(monitor PRIVATE crypt32)

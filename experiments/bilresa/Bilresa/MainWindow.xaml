@@ -1,0 +1,85 @@
+<Window x:Class="Bilresa.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="BILRESA  •  MyToys" Width="856" Height="686" MinWidth="730" MinHeight="620" FontFamily="Segoe UI, Yu Gothic UI" Foreground="#202626" Background="#F7F7F3" WindowStartupLocation="CenterScreen">
+ <Window.Resources>
+  <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
+  <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="#626C6A"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style x:Key="Led" TargetType="Ellipse"><Setter Property="Width" Value="10"/><Setter Property="Height" Value="10"/><Setter Property="Margin" Value="8,0"/><Setter Property="Fill" Value="#AF390E"/><Setter Property="Stroke" Value="#E26532"/></Style>
+ </Window.Resources>
+ <Grid Margin="30,19,30,18">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <DockPanel Margin="0,0,0,17">
+   <Border DockPanel.Dock="Right" Background="White" CornerRadius="18" Padding="14,8" VerticalAlignment="Center">
+    <StackPanel Orientation="Horizontal"><Ellipse x:Name="Dot" Width="9" Height="9" Fill="#DD8B1C" Margin="0,0,9,0"/><TextBlock Name="Status" Text="起動中" FontSize="14" FontWeight="SemiBold"/></StackPanel>
+   </Border>
+   <StackPanel Orientation="Horizontal">
+    <TextBlock Text="BILRESA" FontSize="30" FontWeight="Bold"/>
+    <TextBlock Text="操作モニター" FontSize="16" Margin="17,5,0,0" Foreground="#63706E"/>
+   </StackPanel>
+  </DockPanel>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="46*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="54*"/></Grid.ColumnDefinitions>
+   <Border CornerRadius="24" Background="#E9EAE5">
+    <Grid Margin="12,12,12,18">
+     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Viewbox Margin="0,0,0,4">
+      <Canvas Width="308" Height="380">
+       <Rectangle Canvas.Left="47" Canvas.Top="31" Width="218" Height="326" RadiusX="109" RadiusY="109" Fill="#773718" Opacity=".31">
+        <Rectangle.Effect><BlurEffect Radius="24"/></Rectangle.Effect>
+       </Rectangle>
+       <Rectangle Canvas.Left="44" Canvas.Top="22" Width="220" Height="328" RadiusX="110" RadiusY="110" Fill="#AA350D"/>
+       <Rectangle Canvas.Left="44" Canvas.Top="16" Width="220" Height="328" RadiusX="110" RadiusY="110" StrokeThickness="2">
+        <Rectangle.Fill><LinearGradientBrush StartPoint="0.1,0" EndPoint="0.85,1"><GradientStop Color="#FF8A45"/><GradientStop Color="#F46226" Offset=".36"/><GradientStop Color="#E94B12" Offset="1"/></LinearGradientBrush></Rectangle.Fill>
+        <Rectangle.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFB580"/><GradientStop Color="#D8460D" Offset="1"/></LinearGradientBrush></Rectangle.Stroke>
+       </Rectangle>
+       <Ellipse Canvas.Left="59" Canvas.Top="33" Width="190" Height="190" Fill="#88300F" Stroke="#FF9055" StrokeThickness="2"/>
+       <Grid x:Name="Wheel" Canvas.Left="63" Canvas.Top="35" Width="182" Height="182" RenderTransformOrigin=".5,.5">
+        <Grid.RenderTransform><ScaleTransform x:Name="Depth"/></Grid.RenderTransform>
+        <Ellipse><Ellipse.Fill><LinearGradientBrush StartPoint=".25,0" EndPoint=".7,1"><GradientStop Color="#FFAF76"/><GradientStop Color="#FF7633" Offset=".16"/><GradientStop Color="#DA4610" Offset=".89"/><GradientStop Color="#B2380B" Offset="1"/></LinearGradientBrush></Ellipse.Fill></Ellipse>
+        <Ellipse Margin="4"><Ellipse.Fill><RadialGradientBrush GradientOrigin=".28,.17" Center=".35,.25" RadiusX=".82" RadiusY=".85"><GradientStop Color="#FF8544"/><GradientStop Color="#F55819" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+                <Line X1="91" Y1="7" X2="91" Y2="24" Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+         <Line.RenderTransform><RotateTransform x:Name="Turn" CenterX="91" CenterY="91"/></Line.RenderTransform>
+        </Line>
+        <Ellipse Margin="35" Fill="#13B74010" Stroke="#25FFCA94" StrokeThickness="1.5"/>
+        <Ellipse x:Name="PressGlow" Margin="32" Fill="#4A742000" Stroke="#FFF2C0" StrokeThickness="3" Opacity="0"/>
+        <TextBlock x:Name="Direction" FontFamily="Segoe UI Symbol" FontSize="60" FontWeight="Bold" HorizontalAlignment="Center" Foreground="White" Margin="0,-5,0,0"/>
+       </Grid>
+       <StackPanel Orientation="Horizontal" Canvas.Left="115" Canvas.Top="266">
+        <Ellipse x:Name="Led1" Style="{StaticResource Led}"/><Ellipse x:Name="Led2" Style="{StaticResource Led}"/><Ellipse x:Name="Led3" Style="{StaticResource Led}"/>
+       </StackPanel>
+      </Canvas>
+     </Viewbox>
+     <TextBlock Name="Group" Grid.Row="1" HorizontalAlignment="Center" FontSize="15" FontWeight="SemiBold" Text="グループ未検出"/>
+    </Grid>
+   </Border>
+   <Border Grid.Column="2" Background="White" CornerRadius="24" Padding="25,22">
+    <Grid>
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+     <TextBlock Style="{StaticResource Caption}" Text="ホイールの状態"/>
+     <TextBlock Grid.Row="1" Name="Action" Text="接続中" FontSize="34" Margin="0,3,0,6" FontWeight="SemiBold"/>
+     <TextBlock Grid.Row="2" Name="Detail" Text="Thread ネットワークを起動しています" FontSize="14" Foreground="#596663" TextWrapping="Wrap"/>
+     <StackPanel Grid.Row="3" Margin="0,14,0,8">
+      <DockPanel>
+       <TextBlock DockPanel.Dock="Right" x:Name="LevelNumber" FontSize="26" Foreground="#BC410E" FontWeight="SemiBold"/>
+       <TextBlock Text="調整値" Style="{StaticResource Caption}"/>
+      </DockPanel>
+      <Slider x:Name="Level" AutomationProperties.Name="調整値" Minimum="0" Maximum="100" Value="50" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" Margin="0,5,0,0"/>
+      <DockPanel Margin="0,1,0,0">
+       <TextBlock DockPanel.Dock="Right" Text="100" Style="{StaticResource Caption}"/>
+       <TextBlock Text="0" Style="{StaticResource Caption}"/>
+      </DockPanel>
+     <Border BorderThickness="0,1,0,0" BorderBrush="#E6EAE7" Margin="0,13,0,0" Padding="0,13,0,0">
+      <DockPanel><TextBlock DockPanel.Dock="Right" Name="Total" Style="{StaticResource Caption}" Text="0 件"/><TextBlock Text="最近の操作" Style="{StaticResource Caption}"/></DockPanel>
+     </Border>
+     </StackPanel>
+     <Grid Grid.Row="4">
+      <TextBlock Name="Empty" Text="受信した操作がここに表示されます" Foreground="#77817E" FontSize="14" HorizontalAlignment="Center"/>
+      <UniformGrid Name="History" Rows="5" Columns="1"/>
+     </Grid>
+    </Grid>
+   </Border>
+  </Grid>
+  <DockPanel Grid.Row="2" Margin="2,16,2,0">
+   <TextBlock DockPanel.Dock="Right" Text="NanoC6  ·  COM8" FontFamily="Consolas" Foreground="#687572" FontSize="13"/>
+   <TextBlock Text="グループは、切り替え後にホイールを操作すると更新されます。" Foreground="#535F5C" FontSize="13"/>
+  </DockPanel>
+ </Grid>
+</Window>

@@ -1,0 +1,18 @@
+{
+  "name": "controller",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@matter/main": "^0.18.2",
+    "@matter/nodejs-ble": "^0.18.2",
+    "@project-chip/matter.js": "^0.18.2"
+  }
+}
