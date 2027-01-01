@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     readonly Grid?[] rows=new Grid?[10];
     readonly Stopwatch startup=Stopwatch.StartNew();
     bool firstEvent=true;
+    string? lastDeviceState;
     readonly WheelMotion motion;
     bool rendering;
     bool down, live, started, switching, fineStep;
@@ -77,14 +78,15 @@ public partial class MainWindow : Window
     void StartMonitor()
     {
         string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../.."));
-        monitor.StartInfo=new ProcessStartInfo("node","monitor.mjs"){
-            WorkingDirectory=Path.Combine(root,"controller"),UseShellExecute=false,
+        string helper=Path.Combine(root,"netprobe","out","monitor.exe");
+        monitor.StartInfo=new ProcessStartInfo(helper){
+            WorkingDirectory=Path.GetDirectoryName(helper)!,UseShellExecute=false,
             RedirectStandardInput=true,RedirectStandardOutput=true,CreateNoWindow=true
         };
         monitor.OutputDataReceived+=(_,e)=>{
             if(!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(()=>Update(e.Data??"ERROR"));
         };
-        TraceStage("node_start");
+        TraceStage("usb_start");
         try{started=monitor.Start();monitor.BeginOutputReadLine();}
         catch(System.ComponentModel.Win32Exception){Update("ERROR");}
     }
@@ -141,11 +143,49 @@ public partial class MainWindow : Window
         Depth.ScaleX=Depth.ScaleY=1;down=false;
     }
 
+    void ShowParent(string text)
+    {
+        // DEVICE uptime-ms boot-id reset-reason role children age-s srp-running registered port
+        var fields = text.Split(' ');
+        if (fields.Length != 10 || !long.TryParse(fields[1], out var ms)) return;
+        var elapsed = TimeSpan.FromMilliseconds(ms);
+        string duration = $"{(long)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+        string reset = fields[3] switch
+        {
+            "1" => "電源投入", "2" => "外部信号", "3" => "ソフトウェア", "4" => "例外",
+            "5" or "6" or "7" => "ウォッチドッグ", "8" => "スリープ復帰", "9" => "電圧低下",
+            "10" => "SDIO", "11" => "USB", "12" => "JTAG", "13" => "eFuse エラー",
+            "14" => "電源変動", "15" => "CPU 停止", _ => "不明"
+        };
+        string role = fields[4] switch
+        {
+            "leader" => "親機（Leader）", "router" => "ルーター", "child" => "子機",
+            "detached" => "参加中", "disabled" => "未設定", _ => fields[4]
+        };
+        string srp = fields[7] != "1" ? "SRP 停止" : fields[8] == "1" ? "SRP 登録済み" : "SRP 登録待ち";
+        Device.Text = $"NanoC6  ·  {fields[9]}　稼働 {duration}";
+        Reset.Text = $"リセット原因　{reset}　·　起動 ID {fields[2]}";
+        ThreadRole.Text = $"Thread  {role}　·　{srp}";
+        ChildrenStatus.Text = fields[5] == "0" ? "子機 0 台" : $"子機 {fields[5]} 台　·　最終通信 {fields[6]} 秒前";
+        var state = $"{fields[2]} {fields[4]} {fields[5]} {fields[7]} {fields[8]} {fields[9]}";
+        if (lastDeviceState != state) TraceStage(text);
+        lastDeviceState = state;
+    }
+
     void Update(string text)
     {
+        if(text.StartsWith("DEVICE ",StringComparison.Ordinal)){ShowParent(text);return;}
         if(text.StartsWith("TRACE ")){TraceStage(text[6..]);return;}
         if(!text.StartsWith("EVENT ",StringComparison.Ordinal)){
             TraceStage(text);
+            if (text is "OFFLINE" or "ERROR")
+            {
+                Device.Text = text == "OFFLINE" ? "NanoC6　USB 応答待ち" : "NanoC6　監視停止";
+                Reset.Text = "リセット原因　—";
+                ThreadRole.Text = "Thread　状態不明";
+                ChildrenStatus.Text = "子機　—";
+                lastDeviceState = null;
+            }
             live=false;
             GroupHint.Text = switching && text == "CONNECT"
                 ? "切替中のホイール操作は反映されません。"
@@ -163,11 +203,13 @@ public partial class MainWindow : Window
             }
             GroupOptions.IsEnabled = live;
             var state=text switch{
-                "WAIT"=>("リモコン待ち","接続待ち","ホイールを一度押して起こしてください。"),
+                "OFFLINE"=>("USB 接続待ち","接続待ち","NanoC6 の接続を再確認しています。"),
+                "STARTING"=>("親機起動中","接続待ち","Thread ネットワークの起動を待っています。"),
+                "WAIT"=>("リモコン待ち","接続待ち","自動接続を待つか、ホイールを一度押してください。"),
                 "CONNECT" when switching=>("切替中","切替中","受信するグループを変更しています。"),
                 "CONNECT"=>("接続中","接続中","BILRESA の応答を待っています。"),
                 "LIVE"=>("受信中","待機中","ホイールを自由に押したり回したりしてください。"),
-                _=>("接続停止","受信停止","NanoC6 と COM8 を確認し、アプリを開き直してください。")
+                _=>("接続停止","受信停止","NanoC6 と登録情報を確認し、アプリを開き直してください。")
             };
             idle.Stop();ResetWheel();Array.Clear(counts);Array.Clear(rows);
             Gain.Text = "";

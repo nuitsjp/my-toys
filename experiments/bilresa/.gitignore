@@ -1,4 +1,9 @@
 netprobe/out/
+firmware/build/
+firmware/matter/target/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dependencies.lock
 *.dpapi
 *.jsonl
 *.log
