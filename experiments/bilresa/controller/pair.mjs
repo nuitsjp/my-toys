@@ -9,6 +9,7 @@ import {createInterface} from 'node:readline';
 import fs from 'node:fs';
 import path from 'node:path';
 import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
 const state=process.env.MYTOYS_THREAD_STATE;
 if(!state || !path.isAbsolute(state))throw Error('Set MYTOYS_THREAD_STATE to the absolute path of the Thread state directory');
 const [q]=QrPairingCodeCodec.decode(fs.readFileSync(0,'utf8').trim());
@@ -25,17 +26,17 @@ const env=Environment.default;
 env.vars.set('storage.path',path.join(state,'controller'));
 env.set(Ble,new NodeJsBle({environment:env}));
 const controller=new CommissioningController({environment:{environment:env,id:'MyToys'},adminFabricLabel:'MyToys',autoConnect:false});
-const stop=path.join(state,'stop-pair');
-if(fs.existsSync(stop))fs.unlinkSync(stop);
-const host=spawn(path.resolve('../netprobe/out/pair.exe'),[],{cwd:state,windowsHide:true,stdio:['ignore','pipe','ignore']});
+const host=spawn(fileURLToPath(new URL('../netprobe/out/monitor.exe',import.meta.url)),['--pair'],{cwd:state,windowsHide:true,stdio:['pipe','pipe','ignore']});
 let port,service,timer,ok=false;
 const ready=new Promise((resolve,reject)=>{
+ host.once('error',reject);
  host.once('exit',c=>{log('host exit',c);reject(Error('host exited'))});
  createInterface({input:host.stdout}).on('line',line=>{
  if(line.startsWith('PRIVATE '))resolve(line.slice(8));
  else if(line.startsWith('PORT '))port=Number(line.slice(5));
  else if(line.startsWith('SERVICE ')){service=line.slice(8).toLowerCase();log('SRP service received')}
- else if(/^(children=|[0-9]+ ms role|RADIO_|Restored|send error)/.test(line))log(line);
+ else if(line==='OFFLINE')reject(Error('NanoC6 USB connection unavailable'));
+ else if(/^(RADIO_|SEND_ERROR)/.test(line))log(line);
  });
 });
 function errors(e,depth=0){
@@ -64,6 +65,6 @@ try{
 finally{
  clearInterval(timer);
  await controller.close().catch(e=>errors(e));
- if(host.exitCode===null){fs.writeFileSync(stop,'');await once(host,'exit');fs.unlinkSync(stop)}
+ if(host.pid && host.exitCode===null){host.stdin.end();await once(host,'exit')}
  process.exit(ok?0:1)
 }
