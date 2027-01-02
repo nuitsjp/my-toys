@@ -69,7 +69,15 @@ public partial class MainWindow : Window
     {
         if (change.LongPress)
         {
-            if (Model.Menu)
+            if (!Model.Menu)
+            {
+                return;
+            }
+            if (Model.Selecting)
+            {
+                ShowMainMenu();
+            }
+            else
             {
                 Dismiss();
             }
@@ -84,9 +92,14 @@ public partial class MainWindow : Window
 
     private void OpenMenu()
     {
+        ShowMainMenu();
+        Activate();
+    }
+
+    private void ShowMainMenu()
+    {
         Model.Close();
         Input(0);
-        Activate();
     }
 
     private void Dismiss()
@@ -112,6 +125,10 @@ public partial class MainWindow : Window
         {
             DrawRing();
         }
+        const double inset = 24;
+        var area = SystemParameters.WorkArea;
+        SetCurrentValue(LeftProperty, area.Right - Width - inset);
+        SetCurrentValue(TopProperty, area.Top + inset);
         SetCurrentValue(OpacityProperty, 1.0);
         Show();
         _timer.Stop();

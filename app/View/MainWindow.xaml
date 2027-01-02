@@ -10,7 +10,7 @@
         ShowActivated="False"
         ShowInTaskbar="False"
         Topmost="True"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="Manual"
         WindowStyle="None">
   <Grid TextElement.Foreground="White">
     <Grid x:Name="Dial">
