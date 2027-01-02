@@ -67,6 +67,11 @@ internal sealed class WindowsAudio : IAudio
         {
             Marshal.ReleaseComObject(policy);
         }
+        return GetVolumePercent(id);
+    }
+
+    public int GetVolumePercent(string id)
+    {
         using var devices = new MMDeviceEnumerator();
         using var output = devices.GetDevice(id);
         return VolumePercent(output.AudioEndpointVolume);

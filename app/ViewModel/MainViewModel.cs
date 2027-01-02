@@ -119,13 +119,19 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
 
     private void Describe()
     {
-        Title = Selecting ? _outputs[Index].Name : _tools[Index];
-        Hint = Selecting ? $"{Index + 1} / {Count}   ·   クリックで確定"
-            : Index switch
-            {
-                0 => "クリックで機器を選択",
-                CloseIndex => "クリックで閉じる",
-                _ => "準備中",
-            };
+        if (Selecting)
+        {
+            var output = _outputs[Index];
+            Title = output.Name;
+            Hint = $"音量 {audio.GetVolumePercent(output.Id)}%   ·   {Index + 1} / {Count}\nクリックで確定";
+            return;
+        }
+        Title = _tools[Index];
+        Hint = Index switch
+        {
+            0 => "クリックで機器を選択",
+            CloseIndex => "クリックで閉じる",
+            _ => "準備中",
+        };
     }
 }

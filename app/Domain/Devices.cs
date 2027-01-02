@@ -7,6 +7,7 @@ public interface IAudio
     (int Percent, string OutputName) Adjust(int steps);
     (bool Muted, string OutputName) ToggleMute();
     (string Id, string Name, bool Current)[] Outputs();
+    int GetVolumePercent(string id);
     int SetOutput(string id);
 }
 
