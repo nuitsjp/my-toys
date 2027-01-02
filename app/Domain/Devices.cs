@@ -11,5 +11,5 @@ public interface IAudio
 
 public interface IDial
 {
-    void Start(Action<(int? Volume, int? Menu)> input, Action<string> status);
+    void Start(Action<(int? Volume, int? Menu, bool LongPress)> input, Action<string> status);
 }

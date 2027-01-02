@@ -53,14 +53,7 @@ public partial class MainWindow : Window
             }
         };
         _tray.Visible = true;
-        Model.Start(change => Dispatcher.BeginInvoke(() =>
-        {
-            int? steps = Model.Menu ? change.Menu : change.Volume;
-            if (steps.HasValue)
-            {
-                Input(steps.Value);
-            }
-        }),
+        Model.Start(change => Dispatcher.BeginInvoke(() => OnDial(change)),
             text => Dispatcher.BeginInvoke(() => _tray.Text = "MyToys · " + text));
         if (ShowInTaskbar)
         {
@@ -69,6 +62,23 @@ public partial class MainWindow : Window
         else
         {
             Hide();
+        }
+    }
+
+    private void OnDial((int? Volume, int? Menu, bool LongPress) change)
+    {
+        if (change.LongPress)
+        {
+            if (Model.Menu)
+            {
+                Dismiss();
+            }
+            return;
+        }
+        int? steps = Model.Menu ? change.Menu : change.Volume;
+        if (steps.HasValue)
+        {
+            Input(steps.Value);
         }
     }
 

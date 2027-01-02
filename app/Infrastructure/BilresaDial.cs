@@ -14,7 +14,7 @@ internal sealed class BilresaDial : IDial, IDisposable
     private int _active;
     private bool _started;
 
-    public void Start(Action<(int? Volume, int? Menu)> input, Action<string> status)
+    public void Start(Action<(int? Volume, int? Menu, bool LongPress)> input, Action<string> status)
     {
         _monitor.StartInfo = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "monitor.exe"))
         {
@@ -35,7 +35,7 @@ internal sealed class BilresaDial : IDial, IDisposable
         }
     }
 
-    private void Receive(string line, Action<(int? Volume, int? Menu)> input, Action<string> status)
+    private void Receive(string line, Action<(int? Volume, int? Menu, bool LongPress)> input, Action<string> status)
     {
         var fields = line.Split(' ');
         switch (fields[0])
@@ -60,7 +60,7 @@ internal sealed class BilresaDial : IDial, IDisposable
         }
     }
 
-    private void ReadEvent(string[] fields, Action<(int? Volume, int? Menu)> input)
+    private void ReadEvent(string[] fields, Action<(int? Volume, int? Menu, bool LongPress)> input)
     {
         const int kindField = 2;
         const int countField = 4;
@@ -73,7 +73,7 @@ internal sealed class BilresaDial : IDial, IDisposable
         ApplyEvent(fields[kindField], ep, count, input);
     }
 
-    private void ApplyEvent(string kind, int ep, int count, Action<(int? Volume, int? Menu)> input)
+    private void ApplyEvent(string kind, int ep, int count, Action<(int? Volume, int? Menu, bool LongPress)> input)
     {
         const int groupSize = 3;
         int operation = ep % groupSize;
@@ -81,19 +81,29 @@ internal sealed class BilresaDial : IDial, IDisposable
         if (initial)
         {
             _active = ep;
-            if (operation == 0)
-            {
-                input((0, 0));
-            }
+        }
+        if (operation == 0)
+        {
+            // 押し始めには決定せず、長押しの通知か短押しの解放を待つ。
+            ApplyPress(kind, input);
+            return;
         }
         // 同じ回転の累積通知は差分だけ使い、方向転換後の遅延通知は捨てる。
         var delta = count - _counts[ep];
         _counts[ep] = kind is "multiPressComplete" or "longRelease" ? 0 : Math.Max(count, _counts[ep]);
-        if (_active == ep && operation != 0)
+        if (_active == ep)
         {
             // メニューは initialPress ごとに一つ進め、音量には従来どおり累積差分を使う。
             int direction = operation == 1 ? 1 : -1;
-            input((delta > 0 ? direction * delta : null, initial ? direction : null));
+            input((delta > 0 ? direction * delta : null, initial ? direction : null, false));
+        }
+    }
+
+    private static void ApplyPress(string kind, Action<(int? Volume, int? Menu, bool LongPress)> input)
+    {
+        if (kind is "shortRelease" or "longPress")
+        {
+            input((0, 0, kind == "longPress"));
         }
     }
 
