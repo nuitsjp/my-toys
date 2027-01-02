@@ -25,6 +25,10 @@ internal sealed class WindowsAudio : IAudio
         const float percent = 100;
         var volume = output.AudioEndpointVolume;
         volume.MasterVolumeLevelScalar = Math.Max(0, Math.Min(1, volume.MasterVolumeLevelScalar + steps * stepSize));
+        if (volume.Mute)
+        {
+            volume.Mute = false;
+        }
         return (int)Math.Round(volume.MasterVolumeLevelScalar * percent);
     }
 
