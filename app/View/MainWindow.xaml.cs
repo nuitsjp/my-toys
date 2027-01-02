@@ -53,7 +53,14 @@ public partial class MainWindow : Window
             }
         };
         _tray.Visible = true;
-        Model.Start(steps => Dispatcher.BeginInvoke(() => Input(steps)),
+        Model.Start(change => Dispatcher.BeginInvoke(() =>
+        {
+            int? steps = Model.Menu ? change.Menu : change.Volume;
+            if (steps.HasValue)
+            {
+                Input(steps.Value);
+            }
+        }),
             text => Dispatcher.BeginInvoke(() => _tray.Text = "MyToys · " + text));
         if (ShowInTaskbar)
         {

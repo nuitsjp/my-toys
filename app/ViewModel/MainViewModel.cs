@@ -17,7 +17,7 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
     public string Hint { get; private set; } = "";
     public int Count => Selecting ? _outputs.Length : _tools.Length;
 
-    public void Start(Action<int> input, Action<string> status) => dial.Start(input, status);
+    public void Start(Action<(int? Volume, int? Menu)> input, Action<string> status) => dial.Start(input, status);
 
     public void Close()
     {
