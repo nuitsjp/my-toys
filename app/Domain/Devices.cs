@@ -5,7 +5,7 @@ namespace MyToys.Domain;
 public interface IAudio
 {
     (int Percent, string OutputName) Adjust(int steps);
-    (bool Muted, string OutputName) ToggleMute();
+    (bool Muted, int Percent, string OutputName) ToggleMute();
     (string Id, string Name, bool Current)[] Outputs();
     (int Percent, bool Muted) GetVolume(string id);
     (int Percent, bool Muted) SetOutput(string id);

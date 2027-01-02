@@ -8,13 +8,13 @@ namespace MyToys.Infrastructure;
 
 internal sealed class WindowsAudio : IAudio
 {
-    public (bool Muted, string OutputName) ToggleMute()
+    public (bool Muted, int Percent, string OutputName) ToggleMute()
     {
         using var devices = new MMDeviceEnumerator();
         using var output = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
         var volume = output.AudioEndpointVolume;
         volume.Mute = !volume.Mute;
-        return (volume.Mute, output.FriendlyName);
+        return (volume.Mute, VolumePercent(volume), output.FriendlyName);
     }
 
     public (int Percent, string OutputName) Adjust(int steps)

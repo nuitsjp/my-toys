@@ -65,7 +65,7 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
         {
             var output = audio.ToggleMute();
             Title = output.Muted ? "ミュート" : "ミュート解除";
-            Hint = output.OutputName;
+            Hint = $"音量 {output.Percent}%\n{output.OutputName}";
         }
         else if (Selecting)
         {
