@@ -89,10 +89,10 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
         else if (Selecting)
         {
             var selected = _outputs[Index];
-            audio.SetOutput(selected.Id);
+            int percent = audio.SetOutput(selected.Id);
             Close();
             Title = selected.Name;
-            Hint = "出力先を設定しました";
+            Hint = $"出力先を設定しました · 音量 {percent}%";
         }
         else if (Index == 0)
         {

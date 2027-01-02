@@ -22,14 +22,19 @@ internal sealed class WindowsAudio : IAudio
         using var devices = new MMDeviceEnumerator();
         using var output = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
         const float stepSize = 0.01f;
-        const float percent = 100;
         var volume = output.AudioEndpointVolume;
         volume.MasterVolumeLevelScalar = Math.Max(0, Math.Min(1, volume.MasterVolumeLevelScalar + steps * stepSize));
         if (volume.Mute)
         {
             volume.Mute = false;
         }
-        return ((int)Math.Round(volume.MasterVolumeLevelScalar * percent), output.FriendlyName);
+        return (VolumePercent(volume), output.FriendlyName);
+    }
+
+    private static int VolumePercent(AudioEndpointVolume volume)
+    {
+        const float percent = 100;
+        return (int)Math.Round(volume.MasterVolumeLevelScalar * percent);
     }
 
     public (string Id, string Name, bool Current)[] Outputs()
@@ -50,7 +55,7 @@ internal sealed class WindowsAudio : IAudio
         return outputs.ToArray();
     }
 
-    public void SetOutput(string id)
+    public int SetOutput(string id)
     {
         var policy = (IPolicyConfig)(object)new PolicyConfig();
         try
@@ -62,6 +67,9 @@ internal sealed class WindowsAudio : IAudio
         {
             Marshal.ReleaseComObject(policy);
         }
+        using var devices = new MMDeviceEnumerator();
+        using var output = devices.GetDevice(id);
+        return VolumePercent(output.AudioEndpointVolume);
     }
 
     [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
