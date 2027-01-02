@@ -23,8 +23,12 @@
     <PackageReference Include="WpfAnalyzers" Version="4.1.1" PrivateAssets="all" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
-    <Content Include="../samples/bilresa/netprobe/out/monitor.exe" Condition="Exists('../samples/bilresa/netprobe/out/monitor.exe')" Link="monitor.exe" CopyToOutputDirectory="PreserveNewest" />
+    <UpToDateCheckInput Include="../samples/bilresa/netprobe/monitor.cpp;../samples/bilresa/wire.h;../samples/bilresa/netprobe/CMakeLists.txt;../mise.toml" />
+    <Content Include="../samples/bilresa/netprobe/out/monitor.exe" Link="monitor.exe" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Fonts/*.ttf" />
     <ProjectReference Include="../analyzers/ArchitectureAnalyzer/ArchitectureAnalyzer.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <Target Name="BuildMonitor" BeforeTargets="GetCopyToOutputDirectoryItems" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)/.." Command="mise run build:monitor" />
+  </Target>
 </Project>

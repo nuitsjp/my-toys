@@ -26,6 +26,9 @@
 
 | コマンド | 動作 |
 | --- | --- |
+| `mise run setup` | ワークスペースの初期化と依存パッケージの復元を行う |
+| `mise run build` | 通信プログラムを含む Release 版をビルドする |
+| `mise run build:monitor` | 通信プログラムだけをビルドする |
 | `mise run dev` | タスクトレイに常駐する |
 | `mise run dev:mock` | モック構成で起動する（仮実装では音量・出力先の操作は実機に反映） |
 | `mise run verify` | 文書とコードを検査し、ビルドと自動テストを実行する |
