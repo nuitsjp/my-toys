@@ -12,7 +12,7 @@ internal sealed class WindowsAudio : IAudio
     {
         using var devices = new MMDeviceEnumerator();
         using var output = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-        const float stepSize = 0.02f;
+        const float stepSize = 0.01f;
         const float percent = 100;
         var volume = output.AudioEndpointVolume;
         volume.MasterVolumeLevelScalar = Math.Max(0, Math.Min(1, volume.MasterVolumeLevelScalar + steps * stepSize));
