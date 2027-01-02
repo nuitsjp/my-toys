@@ -122,8 +122,10 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
         if (Selecting)
         {
             var output = _outputs[Index];
+            var volume = audio.GetVolume(output.Id);
+            string mute = volume.Muted ? "ミュート ON" : "ミュート OFF";
             Title = output.Name;
-            Hint = $"音量 {audio.GetVolumePercent(output.Id)}%   ·   {Index + 1} / {Count}\nクリックで確定";
+            Hint = $"音量 {volume.Percent}%   ·   {mute}\n{Index + 1} / {Count}   ·   クリックで確定";
             return;
         }
         Title = _tools[Index];
