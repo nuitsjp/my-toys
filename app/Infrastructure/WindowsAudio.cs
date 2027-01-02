@@ -55,7 +55,7 @@ internal sealed class WindowsAudio : IAudio
         return outputs.ToArray();
     }
 
-    public int SetOutput(string id)
+    public (int Percent, bool Muted) SetOutput(string id)
     {
         var policy = (IPolicyConfig)(object)new PolicyConfig();
         try
@@ -67,7 +67,7 @@ internal sealed class WindowsAudio : IAudio
         {
             Marshal.ReleaseComObject(policy);
         }
-        return GetVolume(id).Percent;
+        return GetVolume(id);
     }
 
     public (int Percent, bool Muted) GetVolume(string id)

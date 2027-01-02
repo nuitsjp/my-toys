@@ -89,10 +89,10 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
         else if (Selecting)
         {
             var selected = _outputs[Index];
-            int percent = audio.SetOutput(selected.Id);
+            var volume = audio.SetOutput(selected.Id);
             Close();
             Title = selected.Name;
-            Hint = $"出力先を設定しました · 音量 {percent}%";
+            Hint = $"{FormatVolume(volume)}\n出力先を設定しました";
         }
         else if (Index == 0)
         {
@@ -117,15 +117,20 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
         }
     }
 
+    private static string FormatVolume((int Percent, bool Muted) volume)
+    {
+        string mute = volume.Muted ? "ミュート ON" : "ミュート OFF";
+        return $"音量 {volume.Percent}%   ·   {mute}";
+    }
+
     private void Describe()
     {
         if (Selecting)
         {
             var output = _outputs[Index];
             var volume = audio.GetVolume(output.Id);
-            string mute = volume.Muted ? "ミュート ON" : "ミュート OFF";
             Title = output.Name;
-            Hint = $"音量 {volume.Percent}%   ·   {mute}\n{Index + 1} / {Count}   ·   クリックで確定";
+            Hint = $"{FormatVolume(volume)}\n{Index + 1} / {Count}   ·   クリックで確定";
             return;
         }
         Title = _tools[Index];
