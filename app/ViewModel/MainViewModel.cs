@@ -63,8 +63,9 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
     {
         if (!Menu)
         {
-            Title = audio.ToggleMute() ? "ミュート" : "ミュート解除";
-            Hint = "サウンド出力";
+            var output = audio.ToggleMute();
+            Title = output.Muted ? "ミュート" : "ミュート解除";
+            Hint = output.OutputName;
         }
         else if (Selecting)
         {
