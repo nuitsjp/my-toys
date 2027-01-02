@@ -44,7 +44,9 @@
         <TextBlock x:Name="Instruction"
                    HorizontalAlignment="Center"
                    FontSize="12"
-                   Foreground="#C0CCD9" />
+                   Foreground="#C0CCD9"
+                   TextAlignment="Center"
+                   TextWrapping="Wrap" />
       </StackPanel>
     </Border>
   </Grid>

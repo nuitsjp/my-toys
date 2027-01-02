@@ -47,8 +47,9 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
             }
             else
             {
-                Title = $"{audio.Adjust(steps)}%";
-                Hint = "音量";
+                var volume = audio.Adjust(steps);
+                Title = $"音量 {volume.Percent}%";
+                Hint = volume.OutputName;
             }
         }
         catch (COMException)

@@ -17,7 +17,7 @@ internal sealed class WindowsAudio : IAudio
         return volume.Mute;
     }
 
-    public int Adjust(int steps)
+    public (int Percent, string OutputName) Adjust(int steps)
     {
         using var devices = new MMDeviceEnumerator();
         using var output = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
@@ -29,7 +29,7 @@ internal sealed class WindowsAudio : IAudio
         {
             volume.Mute = false;
         }
-        return (int)Math.Round(volume.MasterVolumeLevelScalar * percent);
+        return ((int)Math.Round(volume.MasterVolumeLevelScalar * percent), output.FriendlyName);
     }
 
     public (string Id, string Name, bool Current)[] Outputs()
