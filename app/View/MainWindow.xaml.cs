@@ -67,39 +67,18 @@ public partial class MainWindow : Window
 
     private void OnDial((int? Volume, int? Menu, bool LongPress) change)
     {
-        if (change.LongPress)
-        {
-            if (!Model.Menu)
-            {
-                return;
-            }
-            if (Model.Selecting)
-            {
-                ShowMainMenu();
-            }
-            else
-            {
-                Dismiss();
-            }
-            return;
-        }
         int? steps = Model.Menu ? change.Menu : change.Volume;
         if (steps.HasValue)
         {
-            Input(steps.Value);
+            Input(steps.Value, change.LongPress);
         }
     }
 
     private void OpenMenu()
     {
-        ShowMainMenu();
-        Activate();
-    }
-
-    private void ShowMainMenu()
-    {
         Model.Close();
         Input(0);
+        Activate();
     }
 
     private void Dismiss()
@@ -109,9 +88,9 @@ public partial class MainWindow : Window
         Hide();
     }
 
-    private void Input(int steps)
+    private void Input(int steps, bool longPress = false)
     {
-        Model.Input(steps);
+        Model.Input(steps, longPress);
         if (Model.Title.Length == 0)
         {
             Dismiss();

@@ -28,11 +28,15 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
         Hint = "";
     }
 
-    public void Input(int steps)
+    public void Input(int steps, bool longPress)
     {
         try
         {
-            if (steps == 0)
+            if (longPress)
+            {
+                LongPress();
+            }
+            else if (steps == 0)
             {
                 Click();
             }
@@ -51,6 +55,25 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
         {
             Close();
             Title = "出力機器を確認してください";
+        }
+    }
+
+    private void LongPress()
+    {
+        if (!Menu)
+        {
+            Title = audio.ToggleMute() ? "ミュート" : "ミュート解除";
+            Hint = "サウンド出力";
+        }
+        else if (Selecting)
+        {
+            _outputs = Array.Empty<(string, string, bool)>();
+            Index = 0;
+            Describe();
+        }
+        else
+        {
+            Close();
         }
     }
 
