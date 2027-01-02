@@ -19,7 +19,11 @@
   <ItemGroup>
     <PackageReference Include="Kamishibai.Hosting" Version="4.0.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="WpfAnalyzers" Version="4.1.1" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Content Include="../samples/bilresa/netprobe/out/monitor.exe" Condition="Exists('../samples/bilresa/netprobe/out/monitor.exe')" Link="monitor.exe" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="Fonts/*.ttf" />
     <ProjectReference Include="../analyzers/ArchitectureAnalyzer/ArchitectureAnalyzer.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>

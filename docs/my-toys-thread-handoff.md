@@ -2,7 +2,7 @@
 
 調査日 2026-12-20　対象 [nuitsjp/my-toys](https://github.com/nuitsjp/my-toys)　以下は実機検証前の調査記録です。
 
-現在の BILRESA 実験では NanoC6 が Thread の親機と Matter コントローラーを兼ねます。初回登録には Windows の Bluetooth LE を使い、普段の操作は USB で受信します。起動、移行、ペアリングには [BILRESA 実機検証の手順](../experiments/bilresa/README.md) を使用してください。
+現在の BILRESA 実験では NanoC6 が Thread の親機と Matter コントローラーを兼ねます。初回登録には Windows の Bluetooth LE を使い、普段の操作は USB で受信します。起動、移行、ペアリングには [BILRESA 実機検証の手順](../samples/bilresa/README.md) を使用してください。
 
 ## 次のセッションへの依頼
 

@@ -4,6 +4,8 @@ using System.Windows;
 using Kamishibai;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MyToys.Domain;
+using MyToys.Infrastructure;
 using MyToys.View;
 using MyToys.ViewModel;
 
@@ -22,6 +24,8 @@ public partial class App : Application
         try
         {
             var builder = KamishibaiApplication<App, MainWindow>.CreateBuilder();
+            builder.Services.AddSingleton<IAudio, WindowsAudio>();
+            builder.Services.AddSingleton<IDial, BilresaDial>();
             builder.Services.AddPresentation<MainWindow, MainViewModel>();
             using var host = builder.Build();
             host.RunAsync().GetAwaiter().GetResult();
