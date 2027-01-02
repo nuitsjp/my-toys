@@ -2,5 +2,50 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="MyToys"
-        Style="{StaticResource AppWindowStyle}"
-        WindowStartupLocation="CenterScreen" />
+        Width="400"
+        Height="400"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None">
+  <Grid TextElement.Foreground="White">
+    <Grid x:Name="Dial">
+      <Ellipse Margin="6"
+               Fill="#FA111922"
+               Stroke="#45505B" />
+      <Ellipse Margin="55"
+               Stroke="#42505D"
+               StrokeThickness="2" />
+      <Canvas x:Name="Ring" />
+    </Grid>
+    <Border Width="210"
+            Padding="14,22"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="#192632"
+            CornerRadius="24">
+      <StackPanel>
+        <TextBlock x:Name="Caption"
+                   HorizontalAlignment="Center"
+                   FontSize="12"
+                   Foreground="#68E4C6" />
+        <TextBlock x:Name="Selection"
+                   MaxHeight="104"
+                   Margin="0,8"
+                   FontSize="19"
+                   FontWeight="SemiBold"
+                   TextAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   TextWrapping="Wrap" />
+        <TextBlock x:Name="Instruction"
+                   HorizontalAlignment="Center"
+                   FontSize="12"
+                   Foreground="#C0CCD9" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

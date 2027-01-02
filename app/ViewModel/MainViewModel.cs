@@ -1,10 +1,106 @@
+using System;
+using System.Runtime.InteropServices;
+using MyToys.Domain;
+
 namespace MyToys.ViewModel;
 
-public sealed class MainViewModel
+public sealed class MainViewModel(IAudio audio, IDial dial)
 {
-#if MOCK
-    public string Mode { get; } = "モック";
-#else
-    public string Mode { get; } = "";
-#endif
+    private const int CloseIndex = 3;
+    private static readonly string[] _tools = { "サウンド出力", "メディア", "ライト", "閉じる", "タイマー", "マイク" };
+    private (string Id, string Name, bool Current)[] _outputs = Array.Empty<(string, string, bool)>();
+
+    public bool Menu { get; private set; }
+    public bool Selecting => _outputs.Length > 0;
+    public int Index { get; private set; }
+    public string Title { get; private set; } = "";
+    public string Hint { get; private set; } = "";
+    public int Count => Selecting ? _outputs.Length : _tools.Length;
+
+    public void Start(Action<int> input, Action<string> status) => dial.Start(input, status);
+
+    public void Close()
+    {
+        Menu = false;
+        Index = 0;
+        _outputs = Array.Empty<(string, string, bool)>();
+        Title = "";
+        Hint = "";
+    }
+
+    public void Input(int steps)
+    {
+        try
+        {
+            if (steps == 0)
+            {
+                Click();
+            }
+            else if (Menu)
+            {
+                Index = (Index + (steps % Count) + Count) % Count;
+                Describe();
+            }
+            else
+            {
+                Title = $"{audio.Adjust(steps)}%";
+                Hint = "音量";
+            }
+        }
+        catch (COMException)
+        {
+            Close();
+            Title = "出力機器を確認してください";
+        }
+    }
+
+    private void Click()
+    {
+        if (!Menu)
+        {
+            Menu = true;
+            Describe();
+        }
+        else if (Selecting)
+        {
+            var selected = _outputs[Index];
+            audio.SetOutput(selected.Id);
+            Close();
+            Title = selected.Name;
+            Hint = "出力先を設定しました";
+        }
+        else if (Index == 0)
+        {
+            _outputs = audio.Outputs();
+            if (Selecting)
+            {
+                Index = Math.Max(0, Array.FindIndex(_outputs, output => output.Current));
+                Describe();
+            }
+            else
+            {
+                Hint = "出力機器がありません";
+            }
+        }
+        else if (Index == CloseIndex)
+        {
+            Close();
+        }
+        else
+        {
+            Hint = "準備中";
+        }
+    }
+
+    private void Describe()
+    {
+        Title = Selecting ? _outputs[Index].Name : _tools[Index];
+        Hint = Selecting ? $"{Index + 1} / {Count}   ·   クリックで確定"
+            : Index switch
+            {
+                0 => "クリックで機器を選択",
+                CloseIndex => "クリックで閉じる",
+                _ => "準備中",
+            };
+    }
 }

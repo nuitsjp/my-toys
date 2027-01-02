@@ -18,6 +18,7 @@ public sealed class StartupTests
             ?? throw new InvalidOperationException(variable);
         using var process = Process.Start(new ProcessStartInfo(path)
         {
+            Arguments = "--menu",
             UseShellExecute = false,
             WorkingDirectory = Path.GetDirectoryName(path)!,
         })!;

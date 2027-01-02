@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using MyToys.Domain;
+using NAudio.CoreAudioApi;
+
+namespace MyToys.Infrastructure;
+
+internal sealed class WindowsAudio : IAudio
+{
+    public int Adjust(int steps)
+    {
+        using var devices = new MMDeviceEnumerator();
+        using var output = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+        const float stepSize = 0.02f;
+        const float percent = 100;
+        var volume = output.AudioEndpointVolume;
+        volume.MasterVolumeLevelScalar = Math.Max(0, Math.Min(1, volume.MasterVolumeLevelScalar + steps * stepSize));
+        return (int)Math.Round(volume.MasterVolumeLevelScalar * percent);
+    }
+
+    public (string Id, string Name, bool Current)[] Outputs()
+    {
+        using var devices = new MMDeviceEnumerator();
+        var outputs = new List<(string, string, bool)>();
+        if (devices.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
+        {
+            using var current = devices.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            foreach (var device in devices.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+            {
+                using (device)
+                {
+                    outputs.Add((device.ID, device.FriendlyName, device.ID == current.ID));
+                }
+            }
+        }
+        return outputs.ToArray();
+    }
+
+    public void SetOutput(string id)
+    {
+        var policy = (IPolicyConfig)(object)new PolicyConfig();
+        try
+        {
+            policy.SetDefaultEndpoint(id, Role.Console);
+            policy.SetDefaultEndpoint(id, Role.Multimedia);
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(policy);
+        }
+    }
+
+    [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
+    private sealed class PolicyConfig { }
+
+    // IPolicyConfig は非公開 COM。SetDefaultEndpoint より前のスロットは呼び出さない。
+    [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPolicyConfig
+    {
+        void GetMixFormat();
+        void GetDeviceFormat();
+        void ResetDeviceFormat();
+        void SetDeviceFormat();
+        void GetProcessingPeriod();
+        void SetProcessingPeriod();
+        void GetShareMode();
+        void SetShareMode();
+        void GetPropertyValue();
+        void SetPropertyValue();
+        void SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, Role role);
+    }
+}
