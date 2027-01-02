@@ -1,4 +1,6 @@
 [tools]
+cmake = "4.3.7"
+ninja = "1.13.2"
 node = "24.21.0"
 dotnet = "10.0"
 python = "3.13"
@@ -7,7 +9,7 @@ python = "3.13"
 PYTHONIOENCODING = "utf-8"
 
 [tasks.setup]
-description = "4.8.1開発環境を確認し、ツールとNuGet・npm依存を準備する"
+description = "ワークスペースを初期化し、ビルドツールと依存パッケージを準備する"
 run = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run.ps1 setup"
 
 [tasks.dev]
@@ -18,8 +20,15 @@ run = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run.ps1 dev"
 description = "同じ画面をモック専用構成で起動する"
 run = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run.ps1 dev:mock"
 
+[tasks."build:monitor"]
+description = "NanoC6 との通信用に monitor.exe をビルドする"
+run = [
+  "cmake -S samples/bilresa/netprobe -B samples/bilresa/netprobe/out -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++",
+  "cmake --build samples/bilresa/netprobe/out --target monitor",
+]
+
 [tasks.build]
-description = "ReleaseのWPFアプリをビルドする"
+description = "monitor.exe を含む Release 版の WPF アプリをビルドする"
 run = "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run.ps1 build"
 
 [tasks."test:unit"]
