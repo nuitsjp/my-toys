@@ -49,7 +49,7 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
             {
                 var volume = audio.Adjust(steps);
                 Title = $"音量 {volume.Percent}%";
-                Hint = volume.OutputName;
+                Hint = $"{FormatMute(volume.Muted)}\n{volume.OutputName}";
             }
         }
         catch (COMException)
@@ -117,11 +117,10 @@ public sealed class MainViewModel(IAudio audio, IDial dial)
         }
     }
 
-    private static string FormatVolume((int Percent, bool Muted) volume)
-    {
-        string mute = volume.Muted ? "ミュート ON" : "ミュート OFF";
-        return $"音量 {volume.Percent}%   ·   {mute}";
-    }
+    private static string FormatMute(bool muted) => muted ? "ミュート ON" : "ミュート OFF";
+
+    private static string FormatVolume((int Percent, bool Muted) volume) =>
+        $"音量 {volume.Percent}%   ·   {FormatMute(volume.Muted)}";
 
     private void Describe()
     {
